@@ -41,8 +41,8 @@ export type Attempt = {
 };
 
 export const TOPICS: { id: TopicId; label: string; blurb: string }[] = [
-  { id: "sql", label: "SQL", blurb: "SELECT, GROUP BY, UPDATE, ALTER" },
-  { id: "stack", label: "Stack", blurb: "Push, pop, underflow" },
-  { id: "files", label: "Files", blurb: "Text, pickle, CSV" },
-  { id: "pycon", label: "Python–MySQL", blurb: "Connect, CRUD, commit" },
+  { id: "sql", label: "SQL", blurb: "25 queries, different tables" },
+  { id: "stack", label: "Stack", blurb: "25 list programs" },
+  { id: "files", label: "Files", blurb: "25 text, pickle, CSV" },
+  { id: "pycon", label: "Python–MySQL", blurb: "25 connect and CRUD" },
 ];

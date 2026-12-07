@@ -9,14 +9,18 @@ const STORAGE_KEY = "preboard-lab-attempts";
 
 type LevelFilter = Level | "all";
 
-function pickFromBank(topic: TopicId, level: LevelFilter, currentId: string): PracticeQuestion {
+function poolFor(topic: TopicId, level: LevelFilter): PracticeQuestion[] {
   const sameTopic = BANK.filter((question) => question.topic === topic);
-  const pool = sameTopic.filter(
-    (question) => question.id !== currentId && (level === "all" || question.level === level),
-  );
-  const list = pool.length > 0 ? pool : sameTopic.filter((question) => question.id !== currentId);
-  const usable = list.length > 0 ? list : sameTopic;
-  return usable[Math.floor(Math.random() * usable.length)] ?? sameTopic[0];
+  if (level === "all") return sameTopic;
+  const filtered = sameTopic.filter((question) => question.level === level);
+  return filtered.length > 0 ? filtered : sameTopic;
+}
+
+function stepInPool(topic: TopicId, level: LevelFilter, currentId: string, direction: 1 | -1): PracticeQuestion {
+  const list = poolFor(topic, level);
+  const index = list.findIndex((question) => question.id === currentId);
+  if (index < 0) return list[0];
+  return list[(index + direction + list.length) % list.length];
 }
 
 function readAttempts(): Attempt[] {
@@ -27,7 +31,7 @@ function readAttempts(): Attempt[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item) => item && typeof item === "object" && "review" in item && "question" in item)
-      .slice(0, 24) as Attempt[];
+      .slice(0, 300) as Attempt[];
   } catch {
     return [];
   }
@@ -67,7 +71,7 @@ export function PracticeDesk() {
 
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts.slice(0, 24)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempts.slice(0, 300)));
   }, [attempts, ready]);
 
   const average = useMemo(() => {
@@ -77,6 +81,13 @@ export function PracticeDesk() {
   }, [attempts]);
 
   const topicCount = attempts.filter((item) => item.question.topic === topic).length;
+  const pool = poolFor(topic, level);
+  const place = pool.findIndex((item) => item.id === question.id);
+  const nailedIds = new Set(
+    attempts.filter((item) => item.review.score >= 8).map((item) => item.question.id),
+  );
+  const topicNailed = BANK.filter((item) => item.topic === topic && nailedIds.has(item.id)).length;
+  const topicTotal = BANK.filter((item) => item.topic === topic).length;
 
   function loadQuestion(next: PracticeQuestion, notice = "") {
     setQuestion(next);
@@ -105,7 +116,7 @@ export function PracticeDesk() {
           review: marked,
         },
         ...prev,
-      ].slice(0, 24));
+      ].slice(0, 300));
     } catch {
       const marked = deskMark(current, snapshot);
       setReview(marked);
@@ -146,13 +157,13 @@ export function PracticeDesk() {
         loadQuestion(result.question, "Fresh question, written for this sitting.");
       } else {
         loadQuestion(
-          pickFromBank(topic, level, question.id),
+          stepInPool(topic, level, question.id, 1),
           "Couldn't write a new one just now. Here's the next from the set.",
         );
       }
     } catch {
       loadQuestion(
-        pickFromBank(topic, level, question.id),
+        stepInPool(topic, level, question.id, 1),
         "Couldn't write a new one just now. Here's the next from the set.",
       );
     } finally {
@@ -189,7 +200,7 @@ export function PracticeDesk() {
                   key={item.id}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => loadQuestion(pickFromBank(item.id, level, ""))}
+                  onClick={() => loadQuestion(poolFor(item.id, level)[0])}
                   className={
                     "min-h-11 shrink-0 rounded-lg border px-3 py-2 text-left " +
                     (selected
@@ -204,8 +215,11 @@ export function PracticeDesk() {
             })}
           </nav>
           <div className="hidden text-sm text-muted lg:block">
-            <p className="font-medium text-ink">{topicCount} marked in this topic</p>
-            <p className="mt-1">Write the answer, then check it. Mistakes come back with a fix.</p>
+            <p className="font-medium text-ink">
+              {topicNailed} of {topicTotal} at 8 or above
+            </p>
+            <p className="mt-1">{topicCount} answers checked in this topic.</p>
+            <p className="mt-2">The paper sets one program. No choice. Walk the whole set.</p>
           </div>
         </aside>
 
@@ -238,7 +252,11 @@ export function PracticeDesk() {
               <span className="rounded-lg bg-amber-soft px-2 py-1 text-xs font-medium text-amber">
                 {question.level === "board" ? "Board style" : "Warm-up"}
               </span>
-              <span className="text-xs text-muted">{language}</span>
+              <span className="text-xs text-muted">
+                {place >= 0 ? `${place + 1} of ${pool.length}` : `${pool.length} in this filter`}
+                {" · "}
+                {language}
+              </span>
             </div>
             <h2 className="mt-2 font-serif text-2xl text-ink">{question.title}</h2>
             <p className="mt-2 text-pretty text-ink">{question.prompt}</p>
@@ -285,11 +303,19 @@ export function PracticeDesk() {
               </button>
               <button
                 type="button"
-                onClick={() => loadQuestion(pickFromBank(topic, level, question.id))}
+                onClick={() => loadQuestion(stepInPool(topic, level, question.id, -1))}
                 disabled={busy !== null}
                 className="min-h-11 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink disabled:opacity-50"
               >
-                Next from the set
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => loadQuestion(stepInPool(topic, level, question.id, 1))}
+                disabled={busy !== null}
+                className="min-h-11 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink disabled:opacity-50"
+              >
+                Next in the set
               </button>
               <button
                 type="button"
