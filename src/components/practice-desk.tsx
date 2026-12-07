@@ -6,6 +6,7 @@ import type { Attempt, Level, PracticeQuestion, Review, TopicId } from "@/lib/pr
 import { TOPICS } from "@/lib/practice-types";
 
 const STORAGE_KEY = "preboard-lab-attempts";
+const staticSite = import.meta.env.VITE_STATIC_SITE === "true";
 
 type LevelFilter = Level | "all";
 
@@ -104,6 +105,25 @@ export function PracticeDesk() {
     setNote("");
     const snapshot = answer;
     const current = question;
+    if (staticSite) {
+      const marked = deskMark(current, snapshot);
+      setReview(marked);
+      setAttempts((prev) => [
+        {
+          id: `${current.id}-${Date.now()}`,
+          at: Date.now(),
+          question: current,
+          answer: snapshot,
+          review: marked,
+        },
+        ...prev,
+      ].slice(0, 300));
+      setNote("Marked on this page from the expected patterns.");
+      setBusy(null);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      reviewRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+      return;
+    }
     try {
       const marked = await markAnswer({ data: { question: current, answer: snapshot } });
       setReview(marked);
@@ -143,6 +163,13 @@ export function PracticeDesk() {
 
   async function invent() {
     if (busy) return;
+    if (staticSite) {
+      loadQuestion(
+        stepInPool(topic, level, question.id, 1),
+        "This published copy walks the 100-question set.",
+      );
+      return;
+    }
     setBusy("fresh");
     setNote("");
     try {
@@ -323,10 +350,14 @@ export function PracticeDesk() {
                 disabled={busy !== null}
                 className="min-h-11 rounded-lg border border-amber bg-amber-soft px-4 text-sm font-medium text-ink disabled:opacity-50"
               >
-                {busy === "fresh" ? "Writing…" : "Generate a new one"}
+                {staticSite ? "Another from the set" : busy === "fresh" ? "Writing…" : "Generate a new one"}
               </button>
             </div>
-            <p className="mt-2 text-xs text-muted">Ctrl + Enter checks. Generating a new question uses one write.</p>
+            <p className="mt-2 text-xs text-muted">
+              {staticSite
+                ? "Ctrl + Enter checks on this page. Next walks the set."
+                : "Ctrl + Enter checks. Generating a new question uses one write."}
+            </p>
             {note ? <p className="mt-2 text-sm text-muted">{note}</p> : null}
           </section>
 
