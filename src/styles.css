@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f3efe6;
+  --color-card: #fffdf8;
+  --color-ink: #17201c;
+  --color-muted: #5c6b62;
+  --color-line: #e2d8c8;
+  --color-amber: #8f5310;
+  --color-amber-soft: #f6ead7;
+  --color-forest: #1b6b44;
+  --color-forest-soft: #e5f3eb;
+  --color-rose: #9c2f24;
+  --color-rose-soft: #f8e8e4;
+  --color-editor: #17201c;
+  --color-editor-fg: #f3efe6;
+  --color-editor-muted: #b7c4bb;
+
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+}
+
+@utility editor-area {
+  tab-size: 2;
+}
